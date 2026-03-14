@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generador QR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+  <style>
+    :root {
+      --bg-1: #f4efe7;
+      --bg-2: #dbe9e4;
+      --surface: rgba(255, 255, 255, 0.85);
+      --ink: #172222;
+      --muted: #4c5d5c;
+      --brand: #136f63;
+      --brand-strong: #0e4d45;
+      --ring: rgba(19, 111, 99, 0.25);
+      --shadow: 0 16px 40px rgba(6, 30, 28, 0.14);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Space Grotesk", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at -10% -20%, #fef7c3 0%, transparent 70%),
+        radial-gradient(1000px 500px at 110% 10%, #bce4df 0%, transparent 65%),
+        linear-gradient(165deg, var(--bg-1), var(--bg-2));
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(920px, 100%);
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      backdrop-filter: blur(8px);
+      overflow: hidden;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 0;
+    }
+
+    .panel {
+      padding: 28px;
+    }
+
+    .left {
+      border-right: 1px solid rgba(23, 34, 34, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.4rem, 2vw, 2rem);
+      letter-spacing: 0.01em;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      color: #223433;
+      font-weight: 500;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input[type="url"],
+    select,
+    input[type="color"] {
+      width: 100%;
+      border: 1px solid rgba(23, 34, 34, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    input:focus,
+    select:focus,
+    input[type="color"]:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      gap: 12px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.02);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--brand), var(--brand-strong));
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #ecf3f2;
+      color: #1d3331;
+      border: 1px solid rgba(23, 34, 34, 0.1);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+
+    .qr-wrap {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      position: relative;
+      background:
+        linear-gradient(135deg, rgba(19, 111, 99, 0.08), rgba(14, 77, 69, 0.12));
+    }
+
+    .qr-card {
+      width: min(320px, 100%);
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+      padding: 16px;
+      text-align: center;
+      animation: reveal 0.5s ease;
+    }
+
+    canvas {
+      width: min(100%, 260px);
+      height: auto;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .helper {
+      min-height: 1.2em;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #2c4946;
+      min-height: 1.1em;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .left {
+        border-right: 0;
+        border-bottom: 1px solid rgba(23, 34, 34, 0.08);
+      }
+
+      .panel {
+        padding: 22px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .row {
+        grid-template-columns: 1fr;
+      }
+
+      .actions button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="layout">
+      <section class="panel left">
+        <h1>Generador de QR</h1>
+        <p class="subtitle">Escribe un enlace, personaliza el tamaño y color, y descarga tu código QR en PNG.</p>
+
+        <div class="field">
+          <label for="urlInput">Enlace</label>
+          <input id="urlInput" type="url" placeholder="https://ejemplo.com" autocomplete="off">
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="sizeSelect">Tamaño</label>
+            <select id="sizeSelect">
+              <option value="180">180 px</option>
+              <option value="220" selected>220 px</option>
+              <option value="280">280 px</option>
+              <option value="340">340 px</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="colorInput">Color</label>
+            <input id="colorInput" type="color" value="#111111" aria-label="Color del QR">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="generateBtn" class="btn-primary" type="button">Generar QR</button>
+          <button id="downloadBtn" class="btn-secondary" type="button" disabled>Descargar PNG</button>
+        </div>
+
+        <p id="statusText" class="status"></p>
+      </section>
+
+      <section class="panel qr-wrap">
+        <div class="qr-card">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+          <p id="helperText" class="helper">Aun no hay QR generado.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const state = {
+        lastUrl: "",
+        autoDebounce: null,
+        qr: null
+      };
+
+      const ui = {
+        urlInput: document.getElementById("urlInput"),
+        sizeSelect: document.getElementById("sizeSelect"),
+        colorInput: document.getElementById("colorInput"),
+        generateBtn: document.getElementById("generateBtn"),
+        downloadBtn: document.getElementById("downloadBtn"),
+        qrCanvas: document.getElementById("qrCanvas"),
+        helperText: document.getElementById("helperText"),
+        statusText: document.getElementById("statusText")
+      };
+
+      function normalizeUrl(value) {
+        const trimmed = value.trim();
+        if (!trimmed) {
+          return "";
+        }
+
+        // Si no hay protocolo, se asume HTTPS para mejorar usabilidad.
+        if (!/^https?:\/\//i.test(trimmed)) {
+          return "https://" + trimmed;
+        }
+
+        return trimmed;
+      }
+
+      function isValidUrl(value) {
+        try {
+          const parsed = new URL(value);
+          return parsed.protocol === "http:" || parsed.protocol === "https:";
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function generateQr() {
+        if (!state.qr) {
+          setStatus("No se pudo cargar la libreria QR. Revisa tu conexion a internet.");
+          ui.downloadBtn.disabled = true;
+          return;
+        }
+
+        const preparedUrl = normalizeUrl(ui.urlInput.value);
+
+        if (!preparedUrl) {
+          clearCanvas();
+          setStatus("Ingresa un enlace para generar el QR.");
+          ui.downloadBtn.disabled = true;
+          ui.helperText.textContent = "Aun no hay QR generado.";
+          state.lastUrl = "";
+          return;
+        }
+
+        if (!isValidUrl(preparedUrl)) {
+          setStatus("El enlace no es valido. Verifica el formato.");
+          ui.downloadBtn.disabled = true;
+          return;
+        }
+
+        const size = Number(ui.sizeSelect.value);
+        const dark = ui.colorInput.value;
+
+        ui.qrCanvas.width = size;
+        ui.qrCanvas.height = size;
+
+        try {
+          state.qr.set({
+            value: preparedUrl,
+            size,
+            foreground: dark,
+            background: "#ffffff",
+            level: "M"
+          });
+
+          state.lastUrl = preparedUrl;
+          ui.downloadBtn.disabled = false;
+          ui.helperText.textContent = preparedUrl;
+          setStatus("QR generado correctamente.");
+        } catch (error) {
+          ui.downloadBtn.disabled = true;
+          setStatus("No se pudo generar el QR.");
+          console.error(error);
+        }
+      }
+
+      function clearCanvas() {
+        const ctx = ui.qrCanvas.getContext("2d");
+        ctx.clearRect(0, 0, ui.qrCanvas.width, ui.qrCanvas.height);
+      }
+
+      function setStatus(text) {
+        ui.statusText.textContent = text;
+      }
+
+      function downloadPng() {
+        if (!state.lastUrl) {
+          setStatus("Genera un QR antes de descargar.");
+          return;
+        }
+
+        const link = document.createElement("a");
+        link.download = "codigo-qr.png";
+        link.href = ui.qrCanvas.toDataURL("image/png");
+        link.click();
+      }
+
+      function onAutoPreviewInput() {
+        window.clearTimeout(state.autoDebounce);
+        state.autoDebounce = window.setTimeout(function () {
+          generateQr();
+        }, 250);
+      }
+
+      function bindEvents() {
+        ui.generateBtn.addEventListener("click", generateQr);
+        ui.downloadBtn.addEventListener("click", downloadPng);
+
+        // Vista previa automatica mientras el usuario escribe.
+        ui.urlInput.addEventListener("input", onAutoPreviewInput);
+
+        ui.sizeSelect.addEventListener("change", function () {
+          if (state.lastUrl || ui.urlInput.value.trim()) {
+            generateQr();
+          }
+        });
+
+        ui.colorInput.addEventListener("input", function () {
+          if (state.lastUrl || ui.urlInput.value.trim()) {
+            generateQr();
+          }
+        });
+      }
+
+      function initializeQrEngine() {
+        if (typeof QRious === "undefined") {
+          setStatus("No se pudo cargar la libreria QR. Revisa tu conexion a internet.");
+          return;
+        }
+
+        state.qr = new QRious({
+          element: ui.qrCanvas,
+          value: "",
+          size: Number(ui.sizeSelect.value),
+          foreground: ui.colorInput.value,
+          background: "#ffffff",
+          level: "M"
+        });
+      }
+
+      bindEvents();
+      initializeQrEngine();
+      clearCanvas();
+      setStatus("Listo para generar.");
+    })();
+  </script>
+</body>
+</html>
